@@ -8,7 +8,8 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPTS = [*ROOT.glob("*.js"), *sorted((ROOT / "userscripts").glob("*.user.js"))]
+BUNDLE = ROOT / "userscripts" / "all.user.js"
+SCRIPTS = [*ROOT.glob("*.js"), *sorted(p for p in BUNDLE.parent.glob("*.user.js") if p != BUNDLE)]
 HTML = """<!DOCTYPE html><meta charset="utf-8"><title>Example page</title>
 <style>body {height:3000px} #pane {height:65px;overflow:auto} #pane div {height:1300px}</style>
 <p id="phrase">C++ &amp; 世界</p><div id="banner">Banner</div>
@@ -43,6 +44,8 @@ BOOT = """() => {
 
 
 class Userscripts(unittest.TestCase):
+    scripts = SCRIPTS
+
     @classmethod
     def setUpClass(cls):
         cls.pw = sync_playwright().start()
@@ -68,7 +71,7 @@ class Userscripts(unittest.TestCase):
         self.page.goto(url)
         self.page.evaluate(BOOT)
         self.page.evaluate("values => Object.assign(store, values)", storage or {})
-        for path in SCRIPTS:
+        for path in self.scripts:
             self.page.evaluate("js => (0,eval)(js)", path.read_text())
 
     def launch(self, letter):
@@ -274,6 +277,10 @@ class Userscripts(unittest.TestCase):
         self.button("Hide example.org").click()
         self.button("Apply").click()
         self.assertFalse(self.page.locator("#search a").is_visible())
+
+
+class AllInOne(Userscripts):
+    scripts = [BUNDLE]
 
 
 if __name__ == "__main__":

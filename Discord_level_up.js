@@ -503,7 +503,7 @@ function watchReminders(entries, view) {
     document.addEventListener('visibilitychange', tick);
 }
 
-if (location.hostname !== 'discord.com' || !location.pathname.startsWith('/channels/')) return;
+if (location.origin !== 'https://discord.com' || !location.pathname.startsWith('/channels/')) return;
 
 function channelRecord() {
     return data.channels.find(c => c.url === location.href.split(/[?#]/)[0]) ||

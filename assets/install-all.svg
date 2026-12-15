@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="224" height="46" viewBox="0 0 224 46" role="img" aria-label="Install all 16 scripts">
+  <rect x=".5" y=".5" width="223" height="45" rx="10" fill="#e5bd4c" stroke="#bf982f"/>
+  <path d="M26 13v13m-5-5 5 5 5-5m-13 6v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" fill="none" stroke="#191a1e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="129" y="29" text-anchor="middle" fill="#191a1e" font-family="system-ui, sans-serif" font-size="16" font-weight="600">Install all 16 scripts</text>
+</svg>

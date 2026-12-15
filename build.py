@@ -5,9 +5,11 @@ import json
 import sys
 import zipfile
 from pathlib import Path
+from textwrap import indent
 
 ROOT = Path(__file__).resolve().parent
 SRC = ROOT / "src"
+BUNDLE_URL = "https://raw.githubusercontent.com/Tarke4618/temper-monkey-scripts/main/userscripts/all.user.js"
 ORIGINALS = {
     "search": ("Multi-search.js", "Multi-search", "19.0"),
     "scroll": ("Auto_scroll_with_gui.js", "Auto Scroll with Dropdown GUI", "3.0"),
@@ -37,24 +39,66 @@ def read(name):
     return (SRC / name).read_text(encoding="utf8").strip()
 
 
-def build(key):
-    title, shortcut, description = TOOLS[key]
-    _, name, version = ORIGINALS.get(key, (None, title, "1.0"))
-    grants = ["GM_getValue", "GM_setValue", "GM_registerMenuCommand"]
-    parts = [read("core.js").replace("/* CSS */", read("style.css"))]
-    if key in {"scroll", "customize"}:
-        parts.append(read("picker.js"))
-    if key in {"discord", "notes"}:
-        parts.append(read("reminders.js"))
+def tool_config(key):
+    title, shortcut, _ = TOOLS[key]
+    return json.dumps(dict(id=key, title=title, key=shortcut))
+
+
+def tool_source(key):
+    source = read(f"tools/{key}.js")
     if key == "palette":
         catalog = {k: v[:2] for k, v in TOOLS.items() if k != key}
-        parts.append("const catalog = " + json.dumps(catalog, indent=4) + ";")
-    parts.append(read(f"tools/{key}.js"))
+        source = "const catalog = " + json.dumps(catalog, indent=4) + ";\n\n" + source
+    return source
+
+
+def build_body(keys):
+    parts = [read("core.js").replace("/* CSS */", read("style.css"))]
+    if any(k in keys for k in ("scroll", "customize")):
+        parts.append(read("picker.js"))
+    if any(k in keys for k in ("discord", "notes")):
+        parts.append(read("reminders.js"))
+    if len(keys) == 1:
+        key = keys[0]
+        parts.insert(0, f"const tool = {tool_config(key)};")
+        parts.append(tool_source(key))
+    else:
+        # Share the core code, but create fresh bindings and a storage key per tool.
+        cases = []
+        for key in keys:
+            source = indent(tool_source(key), "        ")
+            cases.append(f"    case '{key}': {{\n{source}\n        break;\n    }}")
+        parts.append("switch (tool.id) {\n" + "\n".join(cases) + "\n}")
     body = "\n\n".join(parts)
     if "openTab(" in body:
         body += "\n\n" + read("open.js")
     if "copyText(" in body:
         body += "\n\n" + read("copy.js")
+    if len(keys) == 1:
+        return body
+    configs = ",\n    ".join(tool_config(k) for k in keys)
+    return f"""function startTool(tool) {{
+{indent(body, '    ')}
+}}
+
+for (const tool of [
+    {configs}
+]) {{
+    try {{ startTool(tool); }}
+    catch (error) {{ console.error(`Could not start ${{tool.title}}`, error); }}
+}}"""
+
+
+def build(key):
+    if key == "all":
+        name, version = "Browser Tools — All in One", "1.0.0"
+        description = "Install all browser tools together. Press Alt+Shift+P to open the Command Palette."
+        body = build_body(list(TOOLS))
+    else:
+        title, _, description = TOOLS[key]
+        _, name, version = ORIGINALS.get(key, (None, title, "1.0"))
+        body = build_body([key])
+    grants = ["GM_getValue", "GM_setValue", "GM_registerMenuCommand"]
     for api in ("GM_openInTab", "GM_setClipboard", "GM_xmlhttpRequest", "GM_addStyle"):
         if api in body:
             grants.append(api)
@@ -65,10 +109,11 @@ def build(key):
         ("match", match), ("noframes", ""), ("run-at", "document-end"),
         *(("grant", g) for g in grants),
     ]
-    if key == "convert":
+    if "GM_xmlhttpRequest" in grants:
         metadata.append(("connect", "api.frankfurter.dev"))
+    if key == "all":
+        metadata.extend([("downloadURL", BUNDLE_URL), ("updateURL", BUNDLE_URL)])
     header = "\n".join(f"// @{tag:<13}{value}".rstrip() for tag, value in metadata)
-    config = json.dumps(dict(id=key, title=title, key=shortcut))
     return f"""// ==UserScript==
 {header}
 // ==/UserScript==
@@ -77,8 +122,6 @@ def build(key):
 (() => {{
 'use strict';
 if (window.top !== window.self) return;
-const tool = {config};
-
 {body}
 }})();
 """
@@ -91,7 +134,8 @@ def main():
     parser.add_argument("--check", action="store_true", help="Check generated files without writing")
     args = parser.parse_args()
     stale = []
-    for key in TOOLS:
+    # Keep the optional folder/ZIP of individual scripts free of duplicate installs.
+    for key in (list(TOOLS) if args.out else [*TOOLS, "all"]):
         target = (args.out or ROOT / "userscripts") / f"{key}.user.js"
         if key in ORIGINALS and not args.out:
             target = ROOT / ORIGINALS[key][0]

@@ -1,8 +1,12 @@
 # Browser tools for Tampermonkey and Violentmonkey
 
-Install any of the **15 independent tools** below. The optional **Command Palette** finds the ones available on the current page. Press **Alt + Shift + P**, type part of a tool name, then press **Enter**.
+[![Install all 16 scripts](assets/install-all.svg)](https://raw.githubusercontent.com/Tarke4618/temper-monkey-scripts/main/userscripts/all.user.js)
 
-## Install or upgrade
+Click the button and confirm **Install** in Tampermonkey or Violentmonkey. All 15 tools and the Command Palette install as **one userscript**. Reload your tabs and press **Alt + Shift + P** to find a tool.
+
+**Switching from individual scripts?** Export any settings you want to keep, disable the individual copies, then import each backup in the matching tool’s preferences. The bundle has its own storage.
+
+## Install or upgrade individual tools
 
 1. In Tampermonkey or Violentmonkey, create a script, replace the entire editor contents with one of the linked files below, and save. For an existing script, replace its contents **in the same editor entry** to keep its storage. For a `.user.js` on GitHub, opening its **Raw** link also starts installation in supported managers.
 2. Reload the page you want to use it on. Open the tool with its shortcut or from the userscript manager's menu. On Chromium, enable **Allow User Scripts** for the extension if required.
@@ -60,6 +64,6 @@ The Clipboard Shelf only stores items you save. Search history and opened-result
 
 ## Development
 
-Edit `src/core.js`, `src/style.css` and `src/tools/`. The Python 3 builder inlines shared helpers into standalone scripts with no remote code dependencies. Run `python3 build.py` after edits and `python3 build.py --check` to verify the checked-in copies.
+Edit `src/core.js`, `src/style.css` and `src/tools/`. Run `python3 build.py` to regenerate the individual scripts and [all-in-one installer](userscripts/all.user.js), then `python3 build.py --check` to verify the checked-in copies. Bump the bundle version in `build.py` when releasing updates.
 
 The browser tests use offline fixtures, a userscript API shim and Playwright for Python. Install `playwright` in a virtual environment, then run `python -m playwright install chromium` and `python tests/browser.py -v`. To use an existing Chromium-based browser instead, set `CHROMIUM` to its executable path.
